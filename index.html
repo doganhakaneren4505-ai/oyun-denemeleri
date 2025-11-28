@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bebek Renk Balonları</title>
+<style>
+body {
+    margin: 0;
+    overflow: hidden;
+    background: #cce7ff;
+    font-family: sans-serif;
+    text-align: center;
+}
+#score {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 24px;
+    color: #000;
+}
+canvas {
+    display: block;
+}
+</style>
+</head>
+<body>
+<div id="score">Skor: 0</div>
+<canvas id="gameCanvas"></canvas>
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let score = 0;
+const balls = [];
+const colors = ['red','yellow','blue','green','orange','purple'];
+const ballRadius = 60;
+
+class Ball {
+    constructor(x, y, color, speed) {
+        this.x = x;
+        this.y = y;
+        this.color = color;
+        this.speed = speed;
+    }
+    draw() {
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, ballRadius, 0, Math.PI * 2);
+        ctx.fillStyle = this.color;
+        ctx.fill();
+        ctx.closePath();
+    }
+    update() {
+        this.y -= this.speed;
+    }
+}
+
+function spawnBall() {
+    const x = Math.random() * (canvas.width - ballRadius * 2) + ballRadius;
+    const color = colors[Math.floor(Math.random() * colors.length)];
+    const speed = 1 + Math.random();
+    balls.push(new Ball(x, canvas.height + ballRadius, color, speed));
+}
+
+canvas.addEventListener('click', e => {
+    const rect = canvas.getBoundingClientRect();
+    const mouseX = e.clientX - rect.left;
+    const mouseY = e.clientY - rect.top;
+
+    for (let i = balls.length - 1; i >= 0; i--) {
+        const b = balls[i];
+        const dx = mouseX - b.x;
+        const dy = mouseY - b.y;
+        if (Math.sqrt(dx*dx + dy*dy) < ballRadius) {
+            balls.splice(i, 1);
+            score++;
+            document.getElementById('score').innerText = "Skor: " + score;
+
+            // Pop sesi
+            const audio = new Audio('https://actions.google.com/sounds/v1/cartoon/pop.ogg');
+            audio.play();
+
+            // Renk adı bildirimi
+            alert(`${b.color}!`);
+        }
+    }
+});
+
+function update() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for (let i = balls.length - 1; i >= 0; i--) {
+        balls[i].update();
+        balls[i].draw();
+        if (balls[i].y + ballRadius < 0) balls.splice(i, 1);
+    }
+    requestAnimationFrame(update);
+}
+
+// Her 2 saniyede bir balon oluştur
+setInterval(spawnBall, 2000);
+update();
+</script>
+</body>
+</html>
